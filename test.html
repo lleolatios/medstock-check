@@ -234,8 +234,14 @@
   #history .h-body { max-height: 170px; overflow-y: auto; }
   #history .h-item {
     padding: 7px 12px; font-size: 13.5px; border-top: 1px solid #eef2ef;
-    display: flex; justify-content: space-between; gap: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
+  #history .h-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+  #history .h-del {
+    border: 1px solid var(--red); color: var(--red); background: #fff;
+    border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  }
+  #history .h-del:disabled { opacity: .5; }
   #history .h-item .exp { font-weight: 600; }
   #history .h-item .who { color: #6b7a72; font-size: 12.5px; white-space: nowrap; }
   #history .h-empty { padding: 10px 12px; font-size: 13px; color: #8a9a91; }
@@ -1114,10 +1120,41 @@
       var who = document.createElement('div');
       who.className = 'who';
       who.textContent = it.date + ' ' + it.user + (it.area ? ' ' + it.area : '');
-      div.appendChild(left); div.appendChild(who);
+      var right = document.createElement('div');
+      right.className = 'h-right';
+      right.appendChild(who);
+      // 賣完/已處理 → 刪除這筆後台紀錄 (後台需 v7.8 以上才會回傳紀錄ID,舊版後台不顯示按鈕)
+      if (it.id) {
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'h-del'; del.textContent = '賣完刪除';
+        del.onclick = function () { deleteHistoryEntry(it, del); };
+        right.appendChild(del);
+      }
+      div.appendChild(left); div.appendChild(right);
       body.appendChild(div);
     });
     evalAllRows(); // 更新各效期列的重複警告
+  }
+
+  /** 後台既有紀錄:賣完後刪除單筆 (需要網路,刪除後無法復原) */
+  function deleteHistoryEntry(it, btn) {
+    if (navigator.onLine === false) { toast('目前沒有網路,無法刪除'); return; }
+    var code = $('code').value.trim();
+    var name = PRODUCTS[code] ? PRODUCTS[code].n : '';
+    if (!confirm('確定這筆已經賣完/處理完,要刪除紀錄?\n\n' + code + ' ' + name + '\n效期 ' + it.expiry +
+                 (it.qty ? ' × ' + it.qty : '') + (it.area ? '(' + it.area + ')' : '') +
+                 '\n\n刪除後無法復原。')) return;
+    btn.disabled = true; btn.textContent = '刪除中…';
+    apiGet({ action: 'delete', id: it.id })
+      .then(function (ok) {
+        toast(ok ? '✓ 已刪除:效期 ' + it.expiry : '這筆紀錄已不存在(可能已被刪除)');
+        if ($('code').value.trim() === code) loadHistory(code);   // 重新查詢,更新清單與重複警告
+        loadToday();
+      })
+      .catch(function (e) {
+        toast('刪除失敗:' + (e && e.api ? e.message : '網路不穩,請再試一次'));
+        btn.disabled = false; btn.textContent = '賣完刪除';
+      });
   }
 
   // ── 效期格式 (4碼YYMM 或 6碼YYMMDD) ──
