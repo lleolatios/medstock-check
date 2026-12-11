@@ -1123,10 +1123,10 @@
       var right = document.createElement('div');
       right.className = 'h-right';
       right.appendChild(who);
-      // 賣完/已處理 → 刪除這筆後台紀錄 (後台需 v7.8 以上才會回傳紀錄ID,舊版後台不顯示按鈕)
+      // 已售出/退貨 → 刪除這筆後台紀錄 (後台需 v7.8 以上才會回傳紀錄ID,舊版後台不顯示按鈕)
       if (it.id) {
         var del = document.createElement('button');
-        del.type = 'button'; del.className = 'h-del'; del.textContent = '賣完刪除';
+        del.type = 'button'; del.className = 'h-del'; del.textContent = '售出/退貨刪除';
         del.onclick = function () { deleteHistoryEntry(it, del); };
         right.appendChild(del);
       }
@@ -1136,12 +1136,12 @@
     evalAllRows(); // 更新各效期列的重複警告
   }
 
-  /** 後台既有紀錄:賣完後刪除單筆 (需要網路,刪除後無法復原) */
+  /** 後台既有紀錄:已售出/退貨後刪除單筆 (需要網路,刪除後無法復原) */
   function deleteHistoryEntry(it, btn) {
     if (navigator.onLine === false) { toast('目前沒有網路,無法刪除'); return; }
     var code = $('code').value.trim();
     var name = PRODUCTS[code] ? PRODUCTS[code].n : '';
-    if (!confirm('確定這筆已經賣完/處理完,要刪除紀錄?\n\n' + code + ' ' + name + '\n效期 ' + it.expiry +
+    if (!confirm('確定這筆已售出或已退貨,要刪除紀錄?\n\n' + code + ' ' + name + '\n效期 ' + it.expiry +
                  (it.qty ? ' × ' + it.qty : '') + (it.area ? '(' + it.area + ')' : '') +
                  '\n\n刪除後無法復原。')) return;
     btn.disabled = true; btn.textContent = '刪除中…';
@@ -1153,7 +1153,7 @@
       })
       .catch(function (e) {
         toast('刪除失敗:' + (e && e.api ? e.message : '網路不穩,請再試一次'));
-        btn.disabled = false; btn.textContent = '賣完刪除';
+        btn.disabled = false; btn.textContent = '售出/退貨刪除';
       });
   }
 
